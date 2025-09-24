@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Plant Health Detection</title>
+  <!-- TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.9.0/dist/tf.min.js"></script>
+  <!-- MobileNet model -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f0f8ff;
+      padding: 50px;
+    }
+    h1 {
+      color: #2e8b57;
+    }
+    #videoContainer {
+      position: relative;
+      display: inline-block;
+    }
+    video {
+      border: 5px solid gray;
+      border-radius: 10px;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 1.5em;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Real-Time Plant Health Detection 🌿</h1>
+  <div id="videoContainer">
+    <video id="video" width="300" height="300" autoplay></video>
+  </div>
+  <div id="result">Loading model...</div>
+
+  <script>
+    let model;
+    const video = document.getElementById("video");
+    const result = document.getElementById("result");
+
+    // Load MobileNet model
+    async function loadModel() {
+      model = await mobilenet.load();
+      result.textContent = "Model loaded! Point your camera at a leaf.";
+    }
+    loadModel();
+
+    // Access camera
+    async function startCamera() {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+          });
+          video.srcObject = stream;
+        } catch (err) {
+          alert("Camera access failed: " + err);
+        }
+      } else {
+        alert("Camera not supported in this browser.");
+      }
+    }
+    startCamera();
+
+    // Real-time detection
+    video.addEventListener("loadeddata", () => {
+      setInterval(async () => {
+        if (!model) return;
+
+        const predictions = await model.classify(video);
+
+        let label = "Unhealthy ❌"; // default
+        const healthyKeywords = ["leaf", "plant", "flower", "tree"];
+        for (let p of predictions) {
+          if (
+            healthyKeywords.some((k) =>
+              p.className.toLowerCase().includes(k)
+            )
+          ) {
+            label = "Healthy 🌿";
+            break;
+          }
+        }
+
+        result.textContent = `Plant is: ${label}`;
+
+        // Border color
+        if (label.includes("Healthy")) {
+          video.style.borderColor = "#2e8b57"; // green
+        } else {
+          video.style.borderColor = "#ff4500"; // red
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
